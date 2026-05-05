@@ -34,6 +34,12 @@ type Result = {
   };
 };
 
+function getEvaluationsFromResponse(json: any): Evaluation[] {
+  if (Array.isArray(json.data)) return json.data;
+  if (Array.isArray(json.data?.items)) return json.data.items;
+  return [];
+}
+
 export default function DashboardPage() {
   const router = useRouter();
   const { user, loading, logout } = useAuth();
@@ -107,7 +113,10 @@ function AdminDashboard() {
       const evaluationsJson = await evaluationsRes.json();
 
       if (resultsRes.ok) setResults(resultsJson.data ?? []);
-      if (evaluationsRes.ok) setEvaluations(evaluationsJson.data?.items ?? []);
+
+      if (evaluationsRes.ok) {
+        setEvaluations(getEvaluationsFromResponse(evaluationsJson));
+      }
     } catch (error) {
       console.error("Error cargando admin:", error);
     } finally {
@@ -151,7 +160,6 @@ function AdminDashboard() {
 
   async function handleEditEvaluation(evaluation: Evaluation) {
     const newTitle = prompt("Nuevo título:", evaluation.title);
-
     if (!newTitle) return;
 
     try {
@@ -182,7 +190,6 @@ function AdminDashboard() {
 
   async function handleDeleteEvaluation(evaluationId: string) {
     const confirmDelete = confirm("¿Seguro que quieres eliminar esta evaluación?");
-
     if (!confirmDelete) return;
 
     try {
@@ -255,46 +262,50 @@ function AdminDashboard() {
           Evaluaciones actuales
         </h2>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          {evaluations.map((evaluation) => (
-            <div
-              key={evaluation.id}
-              className="rounded-xl border border-slate-800 bg-slate-900 p-5 shadow"
-            >
-              <p className="text-sm text-slate-500">
-                Proceso {evaluation.process.order}
-              </p>
+        {evaluations.length === 0 ? (
+          <p className="text-slate-400">No hay evaluaciones activas.</p>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {evaluations.map((evaluation) => (
+              <div
+                key={evaluation.id}
+                className="rounded-xl border border-slate-800 bg-slate-900 p-5 shadow"
+              >
+                <p className="text-sm text-slate-500">
+                  Proceso {evaluation.process.order}
+                </p>
 
-              <h3 className="mt-1 text-lg font-semibold text-amber-400">
-                {evaluation.process.name}
-              </h3>
+                <h3 className="mt-1 text-lg font-semibold text-amber-400">
+                  {evaluation.process.name}
+                </h3>
 
-              <p className="mt-2 text-sm text-slate-400">
-                {evaluation.title}
-              </p>
+                <p className="mt-2 text-sm text-slate-400">
+                  {evaluation.title}
+                </p>
 
-              <p className="mt-2 text-xs text-slate-500">
-                processId: {evaluation.processId}
-              </p>
+                <p className="mt-2 text-xs text-slate-500">
+                  processId: {evaluation.processId}
+                </p>
 
-              <div className="mt-4 flex gap-2">
-                <button
-                  onClick={() => handleEditEvaluation(evaluation)}
-                  className="rounded bg-blue-500 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-400"
-                >
-                  Editar
-                </button>
+                <div className="mt-4 flex gap-2">
+                  <button
+                    onClick={() => handleEditEvaluation(evaluation)}
+                    className="rounded bg-blue-500 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-400"
+                  >
+                    Editar
+                  </button>
 
-                <button
-                  onClick={() => handleDeleteEvaluation(evaluation.id)}
-                  className="rounded bg-red-500 px-3 py-2 text-sm font-semibold text-white hover:bg-red-400"
-                >
-                  Eliminar
-                </button>
+                  <button
+                    onClick={() => handleDeleteEvaluation(evaluation.id)}
+                    className="rounded bg-red-500 px-3 py-2 text-sm font-semibold text-white hover:bg-red-400"
+                  >
+                    Eliminar
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <div className="grid gap-4 md:grid-cols-4">
@@ -375,7 +386,7 @@ function UserDashboard({ userId }: { userId: string }) {
         const resultsJson = await resultsRes.json();
 
         if (evaluationsRes.ok) {
-          setEvaluations(evaluationsJson.data?.items ?? []);
+          setEvaluations(getEvaluationsFromResponse(evaluationsJson));
         }
 
         if (resultsRes.ok) {
@@ -435,43 +446,49 @@ function UserDashboard({ userId }: { userId: string }) {
           Mis evaluaciones
         </h2>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          {evaluations.map((evaluation) => {
-            const alreadyAnswered = answeredEvaluationIds.has(evaluation.id);
+        {evaluations.length === 0 ? (
+          <p className="text-slate-400">
+            No hay evaluaciones disponibles.
+          </p>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {evaluations.map((evaluation) => {
+              const alreadyAnswered = answeredEvaluationIds.has(evaluation.id);
 
-            return (
-              <div
-                key={evaluation.id}
-                className="rounded-xl border border-slate-800 bg-slate-900 p-5 shadow"
-              >
-                <p className="text-sm text-slate-500">
-                  Proceso {evaluation.process.order}
-                </p>
-
-                <h3 className="mt-1 text-lg font-semibold text-amber-400">
-                  {evaluation.process.name}
-                </h3>
-
-                <p className="mt-2 text-sm text-slate-400">
-                  {evaluation.title}
-                </p>
-
-                {alreadyAnswered ? (
-                  <p className="mt-4 rounded-lg bg-emerald-400/10 px-3 py-2 text-sm font-semibold text-emerald-400">
-                    Ya respondida
+              return (
+                <div
+                  key={evaluation.id}
+                  className="rounded-xl border border-slate-800 bg-slate-900 p-5 shadow"
+                >
+                  <p className="text-sm text-slate-500">
+                    Proceso {evaluation.process.order}
                   </p>
-                ) : (
-                  <Button
-                    className="mt-4"
-                    onClick={() => router.push(`/evaluations/${evaluation.id}`)}
-                  >
-                    Iniciar evaluación
-                  </Button>
-                )}
-              </div>
-            );
-          })}
-        </div>
+
+                  <h3 className="mt-1 text-lg font-semibold text-amber-400">
+                    {evaluation.process.name}
+                  </h3>
+
+                  <p className="mt-2 text-sm text-slate-400">
+                    {evaluation.title}
+                  </p>
+
+                  {alreadyAnswered ? (
+                    <p className="mt-4 rounded-lg bg-emerald-400/10 px-3 py-2 text-sm font-semibold text-emerald-400">
+                      Ya respondida
+                    </p>
+                  ) : (
+                    <Button
+                      className="mt-4"
+                      onClick={() => router.push(`/evaluations/${evaluation.id}`)}
+                    >
+                      Iniciar evaluación
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <section>
